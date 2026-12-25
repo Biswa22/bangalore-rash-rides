@@ -27,7 +27,7 @@ const ARMS = { umbrella: ['Umbrella', 1.4], bat: ['Cricket bat', 1.75], chain: [
 const RACE_LEN = 2800, PRIZE = [1800, 1200, 800, 500, 400, 300, 200, 150, 100, 100, 50, 50], NTH = ['First!', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Last'];
 
 // Fighting moves, listed on the start screen and beside the road: [keys, touch button, move, what it does]
-const MOVES = [[['Z'], 'Punch', 'Punch', 'when a rival is beside you'], [['X'], 'Kick', 'Kick', 'shoves them into traffic'], [['Z'], 'Punch', 'Grab weapon', 'as they swing it at you', 'grab'], [['Z'], 'Punch', 'Swing weapon', 'bat, chain or umbrella', 'swing']];
+const MOVES = [[['Z'], 'Punch', 'Punch', 'when a rival is beside you'], [['X'], 'Kick', 'Kick', 'shoves them into traffic'], [['C'], 'Grab', 'Grab weapon', 'as they swing it at you', 'grab'], [['V'], 'Swing', 'Swing weapon', 'bat, chain or umbrella', 'swing']];
 const cap = k => `<kbd>${k}</kbd>`, moveList = () => MOVES.map(([k, t, n, d, id]) => `<li${id ? ` data-move="${id}"` : ''}>${touch ? cap(t) : k.map(cap).join('')}<b>${n}</b><span>${d}</span></li>`).join('');
 let save = { cash: 0, ride: 'auto', up: { auto: [0, 0, 0], bike: [0, 0, 0], car: [0, 0, 0] }, best: 0, wins: {}, times: {}, mute: false, seen: false };
 try { save = { ...save, ...JSON.parse(localStorage.getItem('bangalore-cabs') || '{}') }; } catch {}
@@ -218,7 +218,7 @@ function stepPlayer(dt) {
   if (walk && G.v > 8 && !calm) G.shake = Math.max(G.shake, .12);
   G.z += G.v * dt; if (G.y > 0 || G.vy > 0) { G.vy -= 20 * dt; G.y += G.vy * dt; if (G.y <= 0) { G.y = 0; G.vy = 0; Sound.play('bump'); G.shake = Math.max(G.shake, .25); } }
   G.topSeen = Math.max(G.topSeen, G.v);
-  if (k.punch && !G.pk) strike('punch'); if (k.kick && !G.kk) strike('kick'); G.pk = k.punch; G.kk = k.kick;
+  if (k.punch && !G.pk) strike('punch'); if (k.kick && !G.kk) strike('kick'); if (k.grab && !G.gk) strike('grab'); if (k.swing && !G.sk) { if (G.arm) strike('swing'); else pop('No weapon yet. Grab one!', '#fff'); } G.pk = k.punch; G.kk = k.kick; G.gk = k.grab; G.sk = k.swing;
   for (const e of [...G.things]) {
     const dz = e.z - G.z, dx = Math.abs(e.x - G.x);
     if (e.hump) { if (!e.used && dz < .5 && dz > -2) { e.used = true; if (G.v > 11) { G.vy = clamp(G.v * .2, 3, 7); G.y = .02; Sound.play('bump'); if (G.v > 22) { pop('Hump jump +₹20', '#ffc916'); earn(20); } } } continue; }
@@ -248,14 +248,15 @@ function stepCop(dt) {
 // ---------- Fighting ----------
 const REACH = 1.9;
 function strike(type) {
-  const arm = type === 'punch' ? G.arm : null, reach = REACH + (arm ? .6 : 0);
-  if (G.atk > 0 || G.crash > 0) return; G.atk = type === 'punch' ? .36 : .55; G.atkType = arm || type; G.atkLen = G.atk; let best = null, bd = 9;
+  const arm = type === 'swing' ? G.arm : null, reach = REACH + (arm ? .6 : 0);
+  if (G.atk > 0 || G.crash > 0) return; G.atk = type === 'kick' ? .55 : .36; G.atkType = arm || (type === 'grab' ? 'punch' : type); G.atkLen = G.atk; let best = null, bd = 9;
   for (const r of G.rivals) { if (r.down > 0) continue; const dx = Math.abs(r.x - G.x) - r.h[0] - SIZE[G.kind][0], dz = Math.abs(r.z - G.z); if (dx < reach && dz < 3.4 && dx + dz * .3 < bd) { best = r; bd = dx + dz * .3; } }
+  if (type === 'grab' && !(best && best.atk > 0 && best.arm)) { G.atkSide = best ? Math.sign(best.x - G.x) || 1 : 1; Sound.play('swing'); pop(!best ? 'Nobody to grab from' : best.arm ? 'Wait for the swing' : 'Their hands are empty', '#fff'); return; }
   let civ = null; if (!best) for (const e of G.things) if (e.s && !e.on && !e.cow && !e.solid && e.s[2] < 2 && Math.abs(Math.abs(e.x - G.x) - e.s[0] - SIZE[G.kind][0]) < 1.3 && Math.abs(e.z - G.z) < 2.6) { civ = e; break; }
   const t = best || civ; G.atkSide = t ? Math.sign(t.x - G.x) || 1 : G.lean < -.2 ? -1 : 1; Sound.play('swing');
-  if (best) { const dmg = G.R.power * (type === 'punch' ? arm ? ARMS[arm][1] : 1 : .75);
+  if (best) { const dmg = G.R.power * (arm ? ARMS[arm][1] : { punch: 1, kick: .75, grab: .4 }[type]);
     if (arm && --G.armN <= 0) { pop(ARMS[arm][0] + ' broke', '#fff'); G.arm = null; }
-    if (type === 'punch' && best.atk > 0 && best.arm) { G.arm = best.arm; G.armN = 7; best.arm = null; pop(`You grabbed the ${ARMS[G.arm][0].toLowerCase()}!`, '#9ff0b5'); Sound.play('coin'); }
+    if (type === 'grab') { G.arm = best.arm; G.armN = 7; best.arm = null; pop(`You grabbed the ${ARMS[G.arm][0].toLowerCase()}!`, '#9ff0b5'); Sound.play('coin'); }
     best.hp -= dmg; best.vx += G.atkSide * (type === 'kick' ? 11 : 4.5); best.v *= type === 'kick' ? .82 : .95; best.cd = Math.max(best.cd, .7); best.atk = 0; Sound.play('hit'); G.shake = .25; puff((best.x + G.x) / 2, 1.3, G.z, '#fff', 8, 4, .1); if (best.hp <= 0) knock(best, true); }
   else if (civ && type === 'kick') { civ.tx = clamp(civ.x + G.atkSide * 2.6, -7.2, 0); Sound.play('hit'); }
 }
@@ -287,7 +288,7 @@ let popN = 0;
 function pop(t, c) { const d = document.createElement('div'); d.textContent = t; d.style.color = c; d.style.left = 50 + (popN % 3 - 1) * 4 + '%'; d.style.top = 41 + popN++ % 3 * 5 + '%'; $('pops').append(d); while ($('pops').childElementCount > 4) $('pops').firstChild.remove(); setTimeout(() => d.remove(), 1000); }
 let banT; function banner(a, b = '', ms = 2300) { const e = $('banner'); e.children[0].textContent = a; e.children[1].textContent = b; e.classList.add('on'); clearTimeout(banT); banT = setTimeout(() => e.classList.remove('on'), ms); }
 function sheet(title, html, btns) { $('sheetTitle').textContent = title; $('sheetBody').innerHTML = html; $('sheetBtns').replaceChildren(...btns.map(([t, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { $('sheet').hidden = true; f(); }; return b; })); $('sheet').hidden = false; $('sheetBtns').firstChild.focus(); }
-const HOW = `<dl>${touch ? '<dt>Drive</dt><dd>The throttle is automatic. Steer with the arrows, and hold Brake to stop.</dd>' : '<dt>Drive</dt><dd>Arrow keys or W A S D</dd><dt>Horn</dt><dd>Space. Traffic ahead moves over.</dd><dt>Punch, kick</dt><dd>J and K, when a rival is beside you</dd><dt>Boost</dt><dd>Shift</dd><dt>Pause, sound</dt><dd>P and M</dd>'}<dt>Fares</dt><dd>Stop inside the yellow box in the left lane to pick up. Stop in the white one to drop.</dd><dt>Boost fuel</dt><dd>Near misses and filter coffee</dd><dt>Weapons</dt><dd>Punch a rival as they swing to grab what they hold</dd><dt>Police</dt><dd>Crash or jump a red near a constable and they chase. Keep moving.</dd><dt>Repairs</dt><dd>Glasses of chai on the road</dd></dl>`;
+const HOW = `<dl>${touch ? '<dt>Drive</dt><dd>The throttle is automatic. Steer with the arrows, and hold Brake to stop.</dd>' : '<dt>Drive</dt><dd>Arrow keys or W A S D</dd><dt>Horn</dt><dd>Space. Traffic ahead moves over.</dd><dt>Punch, kick</dt><dd>Z and X, when a rival is beside you</dd><dt>Grab, swing</dt><dd>C takes a weapon, V uses it</dd><dt>Boost</dt><dd>Shift</dd><dt>Pause, sound</dt><dd>P and M</dd>'}<dt>Fares</dt><dd>Stop inside the yellow box in the left lane to pick up. Stop in the white one to drop.</dd><dt>Boost fuel</dt><dd>Near misses and filter coffee</dd><dt>Weapons</dt><dd>Grab as a rival swings to take what they hold</dd><dt>Police</dt><dd>Crash or jump a red near a constable and they chase. Keep moving.</dd><dt>Repairs</dt><dd>Glasses of chai on the road</dd></dl>`;
 function pause() { if (state !== 'play') return; state = 'pause'; Sound.horn(G.kind, false); sheet('Paused', HOW, [['Keep driving', () => { state = 'play'; }], ['Start again', begin], ['Garage', menu]]); }
 function finish(why) {
   if (!G || G.over) return; G.over = why; G.endT = 1.7; Object.keys(keys).forEach(k => keys[k] = false); Sound.horn(G.kind, false);
@@ -328,7 +329,7 @@ let aidOpen = touch ? false : save.aid ?? true;
 function drawAid() { $('aid').classList.toggle('shut', !aidOpen); $('aidBtn').setAttribute('aria-expanded', aidOpen); $('aidBtn').firstChild.textContent = aidOpen ? 'Hide' : 'Fight moves'; }
 function flipAid() { aidOpen = !aidOpen; if (!touch) { save.aid = aidOpen; store(); } drawAid(); }
 $('aidBtn').onclick = e => { flipAid(); e.currentTarget.blur(); }; drawAid();
-const KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'horn', KeyH: 'horn', KeyJ: 'punch', KeyZ: 'punch', KeyK: 'kick', KeyX: 'kick', KeyC: 'horn', ShiftLeft: 'boost', ShiftRight: 'boost' };
+const KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'horn', KeyH: 'horn', KeyJ: 'punch', KeyZ: 'punch', KeyK: 'kick', KeyX: 'kick', KeyC: 'grab', KeyL: 'grab', KeyV: 'swing', KeyI: 'swing', ShiftLeft: 'boost', ShiftRight: 'boost' };
 addEventListener('keydown', e => { if (state === 'play') { if (KEY[e.code]) { keys[KEY[e.code]] = true; e.preventDefault(); } else if (e.code === 'KeyP' || e.code === 'Escape') pause(); else if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) flipAid(); } } if (e.code === 'KeyM' && state === 'play') toggleSound(); });
 addEventListener('keyup', e => { if (KEY[e.code]) keys[KEY[e.code]] = false; });
 addEventListener('blur', () => { Object.keys(keys).forEach(k => keys[k] = false); pause(); }); document.addEventListener('visibilitychange', () => document.hidden && pause());

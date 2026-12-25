@@ -19,8 +19,9 @@ Then go to http://localhost:8000.
 | Action | Keys |
 | --- | --- |
 | Drive | Arrow keys or W A S D |
-| Punch, kick | J or Z, K or X |
-| Horn | Space or C |
+| Punch, kick | Z or J, X or K |
+| Grab, swing a weapon | C or L, V or I |
+| Horn | Space or H |
 | Boost | Shift |
 | Pause, sound | P or Esc, M |
 | Show or hide the moves panel | Tab |
@@ -33,8 +34,8 @@ On a phone, use the buttons on the screen. The throttle is automatic.
 | --- | --- |
 | Punch | Z when a rival is beside you |
 | Kick | X, shoves them into traffic |
-| Grab a weapon | Punch a rival as they swing it at you |
-| Swing a weapon | Z while you hold a bat, chain or umbrella |
+| Grab a weapon | C, just as a rival swings it at you |
+| Swing a weapon | V while you hold a bat, chain or umbrella |
 
 ## Files
 
