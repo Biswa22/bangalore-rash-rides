@@ -44,6 +44,7 @@ On a phone, use the buttons on the screen. The throttle is automatic.
 - `js/world.js`: roads, buildings, trees, sky and weather
 - `js/post.js`: contact shading, glow, sun haze and film look
 - `img/surface.jpg`: wall, rock and bark detail, made from Poly Haven photo textures (Sandstone Cracks, Rock 05, Bark Brown 02), CC0
+- `js/stats.js`: Google Analytics for views, clicks and finished games. Set the measurement ID at the top; it only runs on bangalorerashrides.in
 - `js/audio.js`: engine, horn, hits and music, all made in code
 - `js/game.js`: rules, traffic, fares, and fights
 - `js/three.min.js`: three.js r149, MIT licence in `js/three-LICENSE.txt`
