@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Bangalore Cabs</title>
-<meta name="claude:search" content="Bangalore Cabs is a 3D arcade driving game played in the browser. Pick an auto rickshaw, bike or car, carry passengers against the clock through six roads around Bangalore, or race and fight eleven rival drivers with horn, punch, kick, grabbed weapons and boost. Sunlit and rainy 3D street scenes with traffic, cows and potholes, plus cheat codes on the start screen and while driving. A taxi game, traffic racer and road brawler.">
+<meta name="claude:search" content="Bangalore Cabs is a 3D arcade driving game played in the browser. Pick an auto rickshaw, bike or car, carry passengers against the clock through six roads around Bangalore, or race and fight eleven rival drivers with horn, punch, kick, grabbed weapons and boost. Sunlit and rainy 3D street scenes with traffic, cows and potholes, with the fighting moves shown while driving. A taxi game, traffic racer and road brawler.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0b5c37">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Tamma+2:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <canvas id="view" aria-label="Bangalore Cabs game view"></canvas>
@@ -21,8 +21,8 @@
   <div id="stats"><div id="speed"><b>0</b><small>km/h</small></div><label>Body<i><u id="hp"></u></i></label><label>Boost<i><u id="nitro"></u></i></label><span id="hand"></span></div>
   <button id="pauseBtn" type="button" aria-label="Pause">Pause</button>
   <aside id="aid">
-    <button id="aidBtn" type="button" aria-expanded="true" aria-controls="aidBody"><span>Cheats</span><kbd>Tab</kbd></button>
-    <div id="aidBody"><dl id="aidKeys"><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Go, brake</dd><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Steer</dd><dt><kbd>Z</kbd><kbd>X</kbd></dt><dd>Punch, kick</dd><dt><kbd>C</kbd></dt><dd>Horn</dd><dt><kbd>Shift</kbd></dt><dd>Boost</dd><dt><kbd>Esc</kbd></dt><dd>Pause</dd></dl><div id="aidCheats" role="group" aria-label="Cheat codes"></div></div>
+    <button id="aidBtn" type="button" aria-expanded="true" aria-controls="aidBody"><span>Fight moves</span><kbd>Tab</kbd></button>
+    <div id="aidBody"><dl id="aidKeys"><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Go, brake</dd><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Steer</dd><dt><kbd>C</kbd></dt><dd>Horn</dd><dt><kbd>Shift</kbd></dt><dd>Boost</dd><dt><kbd>Esc</kbd></dt><dd>Pause</dd></dl><ul id="aidMoves" class="moves"></ul></div>
   </aside>
   <div id="combo"></div><div id="banner"><b></b><span></span></div><div id="pops"></div>
   <div id="touch">
@@ -35,8 +35,8 @@
 <main id="menu" hidden>
   <header><h1>Bangalore Cabs</h1><p lang="kn">ಬೆಂಗಳೂರು ಕ್ಯಾಬ್ಸ್</p></header>
   <aside id="board">
-    <div id="keys"><h2>Controls</h2><dl><dt>Drive</dt><dd>Arrows or W A S D</dd><dt>Punch</dt><dd>J or Z</dd><dt>Kick</dt><dd>K or X</dd><dt>Horn</dt><dd>Space or C</dd><dt>Boost</dt><dd>Shift</dd><dt>Pause</dt><dd>P</dd></dl></div>
-    <div><h2>Cheat codes</h2><div id="cheats"></div><p id="cheatNote" role="status"></p></div>
+    <div id="keys"><h2>Controls</h2><dl><dt>Drive</dt><dd>Arrows or W A S D</dd><dt>Horn</dt><dd>Space or C</dd><dt>Boost</dt><dd>Shift</dd><dt>Pause</dt><dd>P</dd></dl></div>
+    <div><h2>Fight moves</h2><ul id="moves" class="moves"></ul></div>
   </aside>
   <section id="garage">
     <div id="rides" role="radiogroup" aria-label="Vehicle"></div>
@@ -51,10 +51,10 @@
 <div id="sheet" class="sheet" hidden><div role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><h2 id="sheetTitle"></h2><div id="sheetBody"></div><div id="sheetBtns"></div></div></div>
 
 <script src="js/three.min.js"></script>
-<script src="js/models.js?v=5"></script>
-<script src="js/world.js?v=5"></script>
-<script src="js/post.js?v=5"></script>
-<script src="js/audio.js?v=5"></script>
-<script src="js/game.js?v=5"></script>
+<script src="js/models.js?v=6"></script>
+<script src="js/world.js?v=6"></script>
+<script src="js/post.js?v=6"></script>
+<script src="js/audio.js?v=6"></script>
+<script src="js/game.js?v=6"></script>
 </body>
 </html>

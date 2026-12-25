@@ -23,23 +23,18 @@ Then go to http://localhost:8000.
 | Horn | Space or C |
 | Boost | Shift |
 | Pause, sound | P or Esc, M |
-| Cheats while driving | 1 to 6 |
-| Show or hide the key panel | Tab |
+| Show or hide the moves panel | Tab |
 
 On a phone, use the buttons on the screen. The throttle is automatic.
 
-## Cheat codes
+## Fight moves
 
-Type a code on the start or pause screen, or tap it. While driving, press its number in the on-screen panel, or tap it on a phone. Runs with a cheat on do not save a best score or time.
-
-| Code | Effect |
+| Move | How |
 | --- | --- |
-| AJJI | No damage |
-| KAAPI | Endless boost |
-| BENKI | One-hit wins |
-| METRO | Empty roads |
-| GAALI | The horn makes you jump |
-| CHILLRE | Adds 5,000 rupees to the wallet |
+| Punch | Z when a rival is beside you |
+| Kick | X, shoves them into traffic |
+| Grab a weapon | Punch a rival as they swing it at you |
+| Swing a weapon | Z while you hold a bat, chain or umbrella |
 
 ## Files
 
@@ -49,7 +44,7 @@ Type a code on the start or pause screen, or tap it. While driving, press its nu
 - `js/post.js`: contact shading, glow, sun haze and film look
 - `img/surface.jpg`: wall, rock and bark detail, made from Poly Haven photo textures (Sandstone Cracks, Rock 05, Bark Brown 02), CC0
 - `js/audio.js`: engine, horn, hits and music, all made in code
-- `js/game.js`: rules, traffic, fares, fights and cheats
+- `js/game.js`: rules, traffic, fares, and fights
 - `js/three.min.js`: three.js r149, MIT licence in `js/three-LICENSE.txt`
 
 Add `?manual` to the address to stop the clock and step the game with `BangaloreCabs.step(seconds)`, for testing.
