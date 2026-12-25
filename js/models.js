@@ -1,9 +1,9 @@
 // Model kit: every model is one mesh carrying colour, surface type and night glow per vertex.
 THREE.ColorManagement.legacyMode = false;
-const U = { bend: { value: new THREE.Vector2() }, night: { value: 0 }, wet: { value: 0 }, time: { value: 0 } };
+const U = { bend: { value: new THREE.Vector2() }, night: { value: 0 }, wet: { value: 0 }, time: { value: 0 }, photo: { value: null } };
 
 // Surface types: [roughness, metalness, shader detail]
-const SURF = { matte: [.85, 0, 0], paint: [.3, .15, 1], glass: [.06, .35, 2], metal: [.35, .85, 0], rubber: [.9, 0, 0], cloth: [.95, 0, 0], skin: [.6, 0, 0], wall: [.92, 0, 3], paver: [.9, 0, 4], bark: [.95, 0, 3], canvas: [.7, 0, 0] };
+const SURF = { matte: [.85, 0, 0], paint: [.2, .1, 1], glass: [.06, .35, 2], metal: [.35, .85, 0], rubber: [.9, 0, 0], cloth: [.95, 0, 0], skin: [.6, 0, 0], wall: [.92, 0, 3], paver: [.9, 0, 4], bark: [.95, 0, 5], stone: [.95, 0, 6], canvas: [.7, 0, 0] };
 const NOISE = `
   float h3(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
   float n3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
@@ -23,30 +23,39 @@ function bendable(mat, kind) {
         mvPosition.xy += uBend * bd * bd;
         gl_Position = projectionMatrix * mvPosition;${full ? 'vGlow = aGlow; vSurf = aSurf; vP = position;' : ''}`);
     if (full) s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uNight, uWet; varying vec3 vGlow, vSurf, vP;' + NOISE)
+      .replace('#include <common>', '#include <common>\nuniform float uNight, uWet; uniform sampler2D uPhoto; varying vec3 vGlow, vSurf, vP;' + NOISE)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float grain = 0., wetHere = 0.;
+        float grain = 0., rise = 0.;
         if (vSurf.z > 2.5) {
-          float big = n3(vP*.55), fine = n3(vP*7.);
+          vec3 fn = abs(normalize(cross(dFdx(vP), dFdy(vP)))); vec2 fu = fn.y > .6 ? vP.xz : fn.x > fn.z ? vP.zy : vP.xy;
+          vec3 ph = texture2D(uPhoto, fu*.37).rgb, wide = texture2D(uPhoto, fu*.071 + .3).rgb;
+          float big = n3(vP*.55), fine = ph.g;
           if (vSurf.z < 3.5) { // plaster: blotches, rain streaks, dirt near the ground
             float streak = n3(vec3(vP.x*2.6, vP.y*.22, vP.z*2.6));
-            diffuseColor.rgb *= .74 + .26*big + .16*fine; diffuseColor.rgb *= 1. - .32*smoothstep(.52,.85,streak);
+            diffuseColor.rgb *= diffuseColor.rgb*.35 + .75; diffuseColor.rgb *= (.55 + .95*ph.r) * (.7 + .64*wide.g) * (.86 + .28*big); diffuseColor.rgb *= 1. - .42*smoothstep(.5,.85,streak); rise = ph.r*.03 + ph.g*.012;
+            float bare = smoothstep(.71,.76,n3(vP*.8)*.7 + wide.r*.42); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27,.25,.225)*(.5+ph.g), bare*.65); // plaster gone, cement showing
             diffuseColor.rgb *= mix(vec3(.62,.56,.5), vec3(1.), smoothstep(0.,1.7,vP.y + big*.6));
+          } else if (vSurf.z > 4.5) { // bark and rock
+            float bk = texture2D(uPhoto, vSurf.z < 5.5 ? vec2(atan(vP.x*3., vP.z*3.)*.3 + fu.x*.8, vP.y*.45) : fu*.16).b; float v = vSurf.z < 5.5 ? bk : ph.g*.55 + wide.g*.45;
+            diffuseColor.rgb *= .2 + 1.6*v; rise = v*.08; if (vSurf.z > 5.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.13,.17,.06), smoothstep(.55,.8,big)*.6);
           } else { // concrete pavers
             vec2 q = vP.xz*vec2(2.2,2.2); q.x += .5*mod(floor(q.y),2.); vec2 e = abs(fract(q)-.5);
             float joint = smoothstep(.44,.49,max(e.x,e.y)); float tone = h3(vec3(floor(q),1.));
-            diffuseColor.rgb *= (.72 + .3*tone + .14*fine) * (1. - .5*joint) * (.8+.3*big);
+            diffuseColor.rgb *= (.6 + .34*tone) * (.35 + 1.3*ph.g) * (1. - .6*joint) * (.62+.5*big) * (.7 + .6*wide.r); rise = ph.g*.012;
           }
           grain = fine - .5;
         }`)
+      .replace('#include <normal_fragment_maps>', `if (rise != 0.) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1) * faceDirection, fade = 1. - smoothstep(5., 26., vViewPosition.z);
+          normal = normalize(abs(det)*normal - sign(det)*fade*(dFdx(rise)*r1 + dFdy(rise)*r2)); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vSurf.x + grain*.2 - uWet*.35*step(2.5,vSurf.z)*step(.5,vP.y*0.+1.), .04, 1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.y;')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vGlow * uNight * 1.5;');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vGlow * uNight * 2.2 * (vSurf.z > 1.5 && vSurf.z < 2.5 && vP.y > 2.6 ? .12 + 1.1*h3(floor(vP*vec3(.527,.334,.527)+.01))*(.55+.45*fract(vP.y*.334)) : 1.);');
+    if (leaf) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * .55 * (1. - uNight*.95);').replace('#include <common>', '#include <common>\nuniform float uNight;');
   };
   mat.customProgramCacheKey = () => 'bend' + kind;
   return mat;
 }
-const MAT = bendable(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: .5 }), 'model');
+const MAT = bendable(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: .8 }), 'model');
 
 const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.18, 'rgba(255,255,255,.55)'); g.addColorStop(.5, 'rgba(255,255,255,.13)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 const haloMat = bendable(new THREE.MeshBasicMaterial({ map: glowTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0 }), 'halo');
@@ -165,15 +174,27 @@ function person(b, x, y, z, shirt, o = {}) {
     if (o.helmet) { b.ball(.185, x, y + .88, z - .1, o.helmet, { scale: [.92, 1.05, 1.1], surf: 'paint' }); b.ball(.172, x, y + .88, z - .14, '#15181d', { scale: [.88, .6, 1.08], surf: 'glass' }); }
     else { b.ball(.135, x, y + .86, z - .08, skin, { scale: [.9, 1.12, 1], surf: 'skin' }); b.ball(.146, x, y + .9, z - .055, o.hair || '#17120f', { scale: [.94, 1.02, 1] }); b.limb([x, y + .62, z - .05], [x, y + .74, z - .07], .055, skin); }
   } else {
-    for (const s of [-1, 1]) {
-      b.limb([x + s * .1, y + .08, z], [x + s * .1, y + .78, z], .085, pants);
-      if (s < 0 && o.wave) { b.limb([x - .24, y + 1.36, z], [x - .42, y + 1.72, z], .06, shirt); b.limb([x - .42, y + 1.72, z], [x - .34, y + 2.05, z], .05, skin); }
-      else b.limb([x + s * .24, y + 1.36, z], [x + s * .3, y + .85, z], .06, shirt);
+    const g = o.gait ?? .1, at = [x, y, z], cloth = { surf: 'cloth', at, steps: 7 };
+    if (o.saree) {
+      b.loft([[-.2, .1, .1, .06, .9, .05], [-.13, .24, .15, .03, .98, .07], [0, .28, .18, .03, 1.0, .08], [.13, .24, .16, .03, .98, .07], [.2, .1, .1, .06, .9, .05]], o.saree, cloth);
+      for (let i = -2; i <= 2; i++) b.limb([x + i * .045, y + .06, z - .2], [x + i * .028, y + .9, z - .13], .024, o.saree); // pleats
+      b.limb([x - .15, y + .98, z - .1], [x + .13, y + 1.42, z - .09], .05, o.trim || '#d8a93a'); b.limb([x + .13, y + 1.42, z + .02], [x + .1, y + .72, z + .15], .06, o.saree);
+    } else for (const s of [-1, 1]) {
+      const kz = z - .03 + s * g * .5, fz = z + s * g;
+      b.limb([x + s * .085, y + .84, z], [x + s * .09, y + .46, kz], .078, pants); b.limb([x + s * .09, y + .46, kz], [x + s * .092, y + .1, fz], .056, pants);
+      b.box(.09, .07, .24, x + s * .095, y + .035, fz - .05, o.shoes || '#1d1a18');
     }
-    if (o.saree) b.cyl(.2, .36, .95, x, y + .5, z, o.saree);
-    b.limb([x, y + .92, z], [x, y + 1.32, z], .19, shirt);
-    b.limb([x, y + 1.46, z], [x, y + 1.6, z], .055, skin); b.ball(.13, x, y + 1.72, z, skin, { scale: [.88, 1.14, .98], surf: 'skin' }); b.ball(.14, x, y + 1.76, z + .025, o.hair || '#17120f', { scale: [.92, 1.03, .98] });
-    if (o.bag) b.box(.34, .44, .2, x, y + 1.15, z - .26, o.bag);
+    if (o.kurta) b.loft([[-.14, .17, .15, .52, 1.0, .05], [0, .21, .17, .5, 1.02, .07], [.13, .17, .15, .52, 1.0, .05]], shirt, cloth);
+    b.loft([[-.12, .11, .13, .88, 1.36, .05], [-.06, .16, .19, .86, 1.44, .07], [.04, .165, .2, .86, 1.46, .07], [.11, .12, .15, .88, 1.4, .05]], shirt, cloth); // chest and shoulders
+    for (const s of [-1, 1]) {
+      const sh = [x + s * .2, y + 1.38, z], sw = -s * g * .8;
+      if (s < 0 && (o.wave || o.phone)) { const e = o.wave ? [x - .4, y + 1.62, z] : [x - .27, y + 1.12, z - .1], h = o.wave ? [x - .33, y + 1.95, z] : [x - .15, y + 1.3, z - .3]; b.limb(sh, e, .052, shirt); b.limb(e, h, .037, skin); b.ball(.045, ...h, skin, { surf: 'skin', sides: 6 }); if (o.phone) b.box(.07, .14, .012, h[0], h[1] + .06, h[2], '#101216', { glow: '#7fa0c8' }); }
+      else { const e = [x + s * .25, y + 1.1, z + sw * .5], h = [x + s * .25, y + .86, z + sw - .07]; b.limb(sh, e, .052, shirt); b.limb(e, h, .037, skin); b.ball(.045, h[0], h[1] - .04, h[2], skin, { surf: 'skin', sides: 6 }); }
+    }
+    const S = { surf: 'skin' }, hair = o.hair || '#17120f'; b.limb([x, y + 1.42, z], [x, y + 1.56, z - .01], .048, skin, S);
+    b.ball(.103, x, y + 1.65, z - .015, skin, { scale: [.84, 1.2, .98], ...S }); b.ball(.02, x, y + 1.64, z - .122, skin, { sides: 5, ...S }); b.ball(.112, x, y + 1.69, z + .018, hair, { scale: [.88, 1.06, .98] });
+    if (o.saree) { b.ball(.055, x, y + 1.62, z + .13, hair, { sides: 7 }); b.ball(.04, x, y + 1.67, z + .15, '#fbf6e6', { sides: 6 }); }
+    if (o.bag) { b.loft([[.12, .13, .11, .98, 1.4, .04], [.27, .14, .12, .96, 1.38, .05]], o.bag, { at, steps: 3, surf: 'cloth' }); }
   }
 }
 

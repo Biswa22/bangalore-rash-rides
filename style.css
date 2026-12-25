@@ -64,6 +64,16 @@ header p{font-weight:800;font-size:clamp(20px,2.6vw,32px);line-height:1.3;color:
 #pops div{position:absolute;font-weight:800;font-size:24px;text-shadow:0 2px 0 #000b;white-space:nowrap;transform:translate(-50%,-50%);animation:pop 1s ease-out forwards}
 @keyframes pop{to{transform:translate(-50%,-170%);opacity:0}}
 #hurt{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 120px 40px #d3261f}
+/* Keys and cheats while driving */
+#aid{position:absolute;left:calc(16px + var(--sal));bottom:calc(16px + var(--sab));width:204px;background:#0c1410b8;border-radius:12px;padding:4px 10px 10px;pointer-events:auto}
+#aid kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:5px;background:#f7f4ea;color:#17201a;box-shadow:0 2px 0 #9b978a;font:700 12px/1 system-ui,sans-serif}
+#aidBtn{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:32px;padding:0;font-size:14px}
+#aidKeys{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:0 0 8px;font-size:14px;line-height:22px}#aidKeys dt{display:flex;gap:3px}#aidKeys dd{margin:0}
+#aidCheats{display:grid;gap:3px}#aidCheats button{display:grid;grid-template-columns:22px auto 1fr;gap:7px;align-items:center;min-height:28px;padding:0 6px 0 0;border-radius:6px;text-align:left;line-height:1}
+#aidCheats b{font-weight:800;font-size:14px;color:var(--yellow)}#aidCheats span{font-size:12px;font-weight:500;text-align:right;white-space:nowrap}
+#aidCheats [aria-pressed=true],.touch #aidCheats [aria-pressed=true]{background:var(--yellow);color:var(--ink)}#aidCheats button:not([aria-pressed=true]):hover{background:#ffffff1f}#aidCheats [aria-pressed=true] b{color:var(--ink)}
+#aid.shut{width:auto;padding:4px 10px}#aid.shut #aidBody{display:none}#aid.shut #aidBtn{gap:10px}
+.touch #aid{bottom:auto;top:calc(236px + var(--sat));width:112px;padding:0 6px 6px}.touch #aid kbd,.touch #aidKeys,.touch #aidCheats span{display:none}.touch #aidBtn{min-height:40px;justify-content:center;font-size:13px}.touch #aidCheats button{display:block;min-height:36px;padding:0 10px;background:#ffffff1f}.touch #aid.shut{width:auto;padding:0 12px}
 #touch{display:none}
 .touch #touch{display:block}.touch #stats{bottom:auto;top:calc(120px + var(--sat));width:124px}.touch #speed b{font-size:38px}
 #touch button{pointer-events:auto;background:#07351fbf;border:2px solid #fff8;border-radius:50%;width:72px;height:72px;padding:0;font-size:15px;touch-action:none}#touch button.on{background:var(--yellow);color:var(--ink)}
@@ -95,6 +105,8 @@ header p{font-weight:800;font-size:clamp(20px,2.6vw,32px);line-height:1.3;color:
  #board{position:absolute;right:12px;top:8px;width:330px;border-radius:12px;padding:6px 12px;margin:0}#cheats{order:3}#keys{display:none!important}
  .touch #stats{top:calc(62px + var(--sat))}#banner{top:32%}#banner b{font-size:36px}#garage>*{align-self:center}.foot{gap:0 8px}
  h1{font-size:34px}header{padding-top:8px}#garage{grid-template-columns:1.2fr 1.2fr 1fr;padding-block:8px}#garage>#modes{grid-column:2!important;grid-row:1!important}#garage>#go{grid-column:3!important;grid-row:1!important}#spec{grid-column:1/3!important;grid-row:2!important}.foot{grid-column:3!important;grid-row:2!important;flex-wrap:wrap}#areas{grid-column:1/-1!important}#rides button span,#modes button span{display:none}#spec div{grid-template-columns:1fr auto}#spec button{grid-column:2;grid-row:1/3}
+ .touch #aid{top:calc(8px + var(--sat));left:calc(140px + var(--sal))}.touch #aid:not(.shut){width:190px;background:#0c1410;z-index:1}.touch #aidCheats{grid-template-columns:1fr 1fr}.touch #aidCheats button{padding:0 6px}
  #touch button{width:58px;height:58px}.acts{grid-template-columns:repeat(3,58px)}.acts .brake{grid-column:auto}#goal{top:calc(66px + var(--sat))}#clock b{font-size:38px}#card{top:calc(78px + var(--sat))}
 }
 @media(prefers-reduced-motion:reduce){#pops div{animation-timing-function:steps(1)}#banner{transition:none}}
+@media(max-height:640px) and (min-width:861px){#aidKeys{display:none}}

@@ -22,13 +22,15 @@ Then go to http://localhost:8000.
 | Punch, kick | J or Z, K or X |
 | Horn | Space or C |
 | Boost | Shift |
-| Pause, sound | P, M |
+| Pause, sound | P or Esc, M |
+| Cheats while driving | 1 to 6 |
+| Show or hide the key panel | Tab |
 
 On a phone, use the buttons on the screen. The throttle is automatic.
 
 ## Cheat codes
 
-Type a code on the start or pause screen, or tap it on the start screen. Runs with a cheat on do not save a best score or time.
+Type a code on the start or pause screen, or tap it. While driving, press its number in the on-screen panel, or tap it on a phone. Runs with a cheat on do not save a best score or time.
 
 | Code | Effect |
 | --- | --- |
@@ -44,6 +46,8 @@ Type a code on the start or pause screen, or tap it on the start screen. Runs wi
 - `index.html`, `style.css`: the page, start screen and on-screen display
 - `js/models.js`: vehicles, people and surface materials
 - `js/world.js`: roads, buildings, trees, sky and weather
+- `js/post.js`: contact shading, glow, sun haze and film look
+- `img/surface.jpg`: wall, rock and bark detail, made from Poly Haven photo textures (Sandstone Cracks, Rock 05, Bark Brown 02), CC0
 - `js/audio.js`: engine, horn, hits and music, all made in code
 - `js/game.js`: rules, traffic, fares, fights and cheats
 - `js/three.min.js`: three.js r149, MIT licence in `js/three-LICENSE.txt`

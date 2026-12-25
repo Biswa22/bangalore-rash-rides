@@ -32,10 +32,15 @@ const cheat = {}; let typed = '';
 function useCheat(code) {
   const c = CHEATS.find(q => q[0] === code); if (!c) return; Sound.start(); Sound.mute(save.mute);
   if (code === 'CHILLRE') { save.cash += 5000; store(); Sound.play('coin'); } else { cheat[code] = !cheat[code]; Sound.play(cheat[code] ? 'ko' : 'swing'); if (cheat[code] && G) G.cheated = true; }
+  if (state === 'play') {
+    if (code === 'METRO' && cheat.METRO) for (let i = G.things.length - 1; i >= 0; i--) { const e = G.things[i]; if (e.s && Math.abs(e.z - G.z) > 14) { drop(e.o); G.things.splice(i, 1); } }
+    pop(code === 'CHILLRE' ? '₹5,000 in your wallet' : `${code} ${cheat[code] ? 'on' : 'off'}`, '#ffc916');
+  }
   drawCheats(code); if (state === 'menu') drawMenu();
 }
 function drawCheats(hit) {
   $('cheats').innerHTML = CHEATS.map(([k, w]) => `<button type="button" data-cheat="${k}" aria-pressed="${!!cheat[k]}" class="${hit === k ? 'hit' : ''}"><b>${k}</b><span>${w}</span></button>`).join('');
+  $('aidCheats').innerHTML = CHEATS.map(([k, w], i) => `<button type="button" data-cheat="${k}" aria-pressed="${!!cheat[k]}"><kbd>${i + 1}</kbd><b>${k}</b><span>${w}</span></button>`).join('');
   const on = CHEATS.filter(c => cheat[c[0]]).map(c => c[0]); $('cheatNote').textContent = hit === 'CHILLRE' ? 'Keep the change! ₹5,000 added.' : hit && cheat[hit] ? `${CHEATS.find(c => c[0] === hit)[2]}. ${hit} is on.` : on.length ? 'On: ' + on.join(', ') : touch ? 'Tap a code to switch it on' : 'Type a code, or click it';
 }
 let save = { cash: 0, ride: 'auto', up: { auto: [0, 0, 0], bike: [0, 0, 0], car: [0, 0, 0] }, best: 0, wins: {}, times: {}, mute: false, seen: false };
@@ -49,9 +54,16 @@ try { renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, p
 catch { $('load').innerHTML = '<b>Bangalore Cabs</b><span>This game needs WebGL, which this browser has switched off.</span>'; throw new Error('no webgl'); }
 renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .98;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, .3, 1500), world = new World(scene);
+// Full camera finish where the graphics chip can hold a high-range picture; otherwise draw straight to the screen.
+const hdr = renderer.capabilities.isWebGL2 && !!(renderer.extensions.get('EXT_color_buffer_float') || renderer.extensions.get('EXT_color_buffer_half_float')), lens = hdr ? new Finish(renderer, touch) : null;
+world.hdr = hdr; if (hdr) { renderer.toneMapping = THREE.NoToneMapping; renderer.outputEncoding = THREE.LinearEncoding; }
+function paint() {
+  if (!lens) return renderer.render(scene, camera); const M = world.mix || { n: 0, r: 0, dir: camera.position };
+  lens.render(scene, camera, { sun: M.dir, rays: (1 - M.r) * .5, glow: .1 + M.n * .12, expo: 1.4 + M.n * .45, speed: calm || !G || state !== 'play' ? 0 : clamp((G.v / G.top - .75) * .35, 0, .22), time: clock });
+}
 renderer.shadowMap.enabled = !touch; renderer.shadowMap.type = THREE.PCFSoftShadowMap; world.sun.castShadow = !touch;
-let ratio = Math.min(devicePixelRatio || 1, touch ? 1.6 : 2);
-function resize() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+let ratio = Math.min(devicePixelRatio || 1, touch ? 1.4 : 1.6);
+function resize() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); if (lens) lens.size(innerWidth * ratio, innerHeight * ratio); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
 const flat = (w, d, color, opacity = 1, seg = 1) => { const g = new THREE.PlaneGeometry(w, d, 1, seg); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, bendable(new THREE.MeshBasicMaterial({ toneMapped: false, color, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))); m.frustumCulled = false; return m; };
@@ -105,7 +117,7 @@ function begin() {
   const kind = save.ride, R = RIDES[kind], u = save.up[kind];
   G = { mode, kind, R, x: -4, z: 20, y: 0, vy: 0, v: 0, vx: 0, top: R.top * (1 + u[0] * .05), acc: R.acc * (1 + u[0] * .06), grip: R.grip * (1 + u[1] * .1), maxHp: R.hp * (1 + u[2] * .2), boost: 40, time: 70, cash: 0, things: [], rivals: [], next: 90, nextProp: 130, nextSig: 520, nextHump: 380, combo: 0, comboT: 0, near: 0, ko: 0, fares: 0, stars: 0, hitCd: 0, crash: 0, safe: 2, atk: 0, shake: 0, count: 3.2, age: 0, stage: 'seek', fare: null, place: 1, area: -1, topSeen: 0, challans: 0, honk: 0, lean: 0, arm: null, armN: 0, cop: null, nextCop: 330, held: 0, cheated: Object.values(cheat).some(Boolean) };
   G.hp = G.maxHp; G.o = withShadow(fighter(kind, playerSkin[kind], true), kind); scene.add(G.o);
-  world.reset(); world.areaFor = mode === 'shift' ? z => ((Math.floor(z / AREA_LEN) % 6) + 6) % 6 : () => raceArea;
+  world.stage = null; world.reset(); world.areaFor = mode === 'shift' ? z => ((Math.floor(z / AREA_LEN) % 6) + 6) % 6 : () => raceArea;
   if (mode === 'shift') { nextPassenger(190); G.nextRival = 700; }
   else { RIVALS.forEach((r, i) => addRival(r, i % 2 ? -1.6 : -6, 26 + (i >> 1) * 5.5, i)); G.nextSig = 1e9; G.arch = arch(); }
   $('menu').hidden = true; $('hud').hidden = false; $('card').hidden = true; $('clockLabel').textContent = mode === 'shift' ? 'seconds left' : 'position'; $('meterLabel').textContent = mode === 'shift' ? 'Earned' : 'Bounty'; $('pops').textContent = '';
@@ -290,7 +302,7 @@ let popN = 0;
 function pop(t, c) { const d = document.createElement('div'); d.textContent = t; d.style.color = c; d.style.left = 50 + (popN % 3 - 1) * 4 + '%'; d.style.top = 41 + popN++ % 3 * 5 + '%'; $('pops').append(d); while ($('pops').childElementCount > 4) $('pops').firstChild.remove(); setTimeout(() => d.remove(), 1000); }
 let banT; function banner(a, b = '', ms = 2300) { const e = $('banner'); e.children[0].textContent = a; e.children[1].textContent = b; e.classList.add('on'); clearTimeout(banT); banT = setTimeout(() => e.classList.remove('on'), ms); }
 function sheet(title, html, btns) { $('sheetTitle').textContent = title; $('sheetBody').innerHTML = html; $('sheetBtns').replaceChildren(...btns.map(([t, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { $('sheet').hidden = true; f(); }; return b; })); $('sheet').hidden = false; $('sheetBtns').firstChild.focus(); }
-const HOW = `<dl>${touch ? '<dt>Drive</dt><dd>The throttle is automatic. Steer with the arrows, and hold Brake to stop.</dd>' : '<dt>Drive</dt><dd>Arrow keys or W A S D</dd><dt>Horn</dt><dd>Space. Traffic ahead moves over.</dd><dt>Punch, kick</dt><dd>J and K, when a rival is beside you</dd><dt>Boost</dt><dd>Shift</dd><dt>Pause, sound</dt><dd>P and M</dd>'}<dt>Fares</dt><dd>Stop inside the yellow box in the left lane to pick up. Stop in the white one to drop.</dd><dt>Boost fuel</dt><dd>Near misses and filter coffee</dd><dt>Weapons</dt><dd>Punch a rival as they swing to grab what they hold</dd><dt>Police</dt><dd>Crash or jump a red near a constable and they chase. Keep moving.</dd><dt>Repairs</dt><dd>Glasses of chai on the road</dd></dl>`;
+const HOW = `<dl>${touch ? '<dt>Drive</dt><dd>The throttle is automatic. Steer with the arrows, and hold Brake to stop.</dd>' : '<dt>Drive</dt><dd>Arrow keys or W A S D</dd><dt>Horn</dt><dd>Space. Traffic ahead moves over.</dd><dt>Punch, kick</dt><dd>J and K, when a rival is beside you</dd><dt>Boost</dt><dd>Shift</dd><dt>Pause, sound</dt><dd>P and M</dd><dt>Cheats</dt><dd>Keys 1 to 6 while driving</dd>'}<dt>Fares</dt><dd>Stop inside the yellow box in the left lane to pick up. Stop in the white one to drop.</dd><dt>Boost fuel</dt><dd>Near misses and filter coffee</dd><dt>Weapons</dt><dd>Punch a rival as they swing to grab what they hold</dd><dt>Police</dt><dd>Crash or jump a red near a constable and they chase. Keep moving.</dd><dt>Repairs</dt><dd>Glasses of chai on the road</dd></dl>`;
 function pause() { if (state !== 'play') return; state = 'pause'; Sound.horn(G.kind, false); sheet('Paused', HOW, [['Keep driving', () => { state = 'play'; }], ['Start again', begin], ['Garage', menu]]); }
 function finish(why) {
   if (!G || G.over) return; G.over = why; G.endT = 1.7; Object.keys(keys).forEach(k => keys[k] = false); Sound.horn(G.kind, false);
@@ -304,7 +316,7 @@ function results() {
   rows.push(['Rivals knocked out', G.ko], ['Near misses', G.near], ['Top speed', Math.round(G.topSeen * 2.6) + ' km/h']); if (G.cheated) rows.push(['Cheats used', 'Best not saved']); if (!race) rows.push(['Best shift', rupees(save.best)]);
   sheet(G.over === 'wreck' ? 'Wrecked' : race ? (G.place === 1 ? 'You won the race' : G.record && G.over === 'line' ? 'Your best time here' : 'Race finished') : best ? 'Your best shift yet' : 'Shift over', `<span class="big">${rupees(cash)}</span><dl class="res">${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>`, [['Drive again', begin], ['Garage', menu]]);
 }
-function menu() { hidePlayer(); state = 'menu'; world.reset(); world.areaFor = z => ((Math.floor(z / AREA_LEN) % 6) + 6) % 6; P.z = 75; $('hud').hidden = true; $('menu').hidden = false; show(); drawMenu(); drawCheats(); }
+function menu() { hidePlayer(); state = 'menu'; world.stage = [.62, .5, .5]; world.reset(); world.areaFor = z => ((Math.floor(z / AREA_LEN) % 6) + 6) % 6; P.z = 75; $('hud').hidden = true; $('menu').hidden = false; show(); drawMenu(); drawCheats(); }
 function show() { if (showcase) scene.remove(showcase); showcase = withShadow(fighter(save.ride, playerSkin[save.ride], true), save.ride); scene.add(showcase); }
 function drawMenu() {
   const R = RIDES[save.ride], u = save.up[save.ride];
@@ -324,9 +336,15 @@ $('garage').addEventListener('click', e => {
 });
 function toggleSound() { save.mute = !save.mute; Sound.mute(save.mute); store(); $('soundBtn').textContent = save.mute ? 'Sound off' : 'Sound on'; }
 $('pauseBtn').onclick = pause;
+// Help panel while driving: keys and cheats, folded away with Tab or a tap.
+let aidOpen = save.aid ?? !(touch && innerHeight < 480);
+function drawAid() { $('aid').classList.toggle('shut', !aidOpen); $('aidBtn').setAttribute('aria-expanded', aidOpen); $('aidBtn').firstChild.textContent = aidOpen ? (touch ? 'Hide cheats' : 'Hide') : touch ? 'Cheats' : 'Keys and cheats'; }
+function flipAid() { aidOpen = save.aid = !aidOpen; store(); drawAid(); }
+$('aidBtn').onclick = e => { flipAid(); e.currentTarget.blur(); }; drawAid();
+$('aidCheats').addEventListener('click', e => { const b = e.target.closest('[data-cheat]'); if (b) useCheat(b.dataset.cheat); });
 $('cheats').addEventListener('click', e => { const b = e.target.closest('[data-cheat]'); if (b) useCheat(b.dataset.cheat); });
 const KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'horn', KeyH: 'horn', KeyJ: 'punch', KeyZ: 'punch', KeyK: 'kick', KeyX: 'kick', KeyC: 'horn', ShiftLeft: 'boost', ShiftRight: 'boost' };
-addEventListener('keydown', e => { if (state === 'play') { if (KEY[e.code]) { keys[KEY[e.code]] = true; e.preventDefault(); } else if (e.code === 'KeyP' || e.code === 'Escape') pause(); } if (e.code === 'KeyM' && state === 'play') toggleSound();
+addEventListener('keydown', e => { if (state === 'play') { if (KEY[e.code]) { keys[KEY[e.code]] = true; e.preventDefault(); } else if (e.code === 'KeyP' || e.code === 'Escape') pause(); else if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) flipAid(); } else if (/^(Digit|Numpad)[1-6]$/.test(e.code) && !e.repeat) useCheat(CHEATS[e.code.slice(-1) - 1][0]); } if (e.code === 'KeyM' && state === 'play') toggleSound();
   if (state !== 'play' && /^[a-z]$/i.test(e.key) && !e.ctrlKey && !e.metaKey) { typed = (typed + e.key.toUpperCase()).slice(-8); const c = CHEATS.find(q => typed.endsWith(q[0])); if (c) { typed = ''; useCheat(c[0]); if (state === 'pause') $('sheetTitle').textContent = `${c[0]} ${c[0] === 'CHILLRE' ? 'added' : cheat[c[0]] ? 'on' : 'off'}`; } } });
 addEventListener('keyup', e => { if (KEY[e.code]) keys[KEY[e.code]] = false; });
 addEventListener('blur', () => { Object.keys(keys).forEach(k => keys[k] = false); pause(); }); document.addEventListener('visibilitychange', () => document.hidden && pause());
@@ -386,15 +404,16 @@ let last = 0, slow = 0, frames = 0;
 function loop(t) {
   requestAnimationFrame(loop); const raw = (t - last) / 1000; last = t; if (raw > .5) return;
   let left = Math.min(raw, .1); while (left > 0) { const d = Math.min(left, 1 / 50); step(d); left -= d; }
-  if (state !== 'play') { Sound.engine('auto', 0, 0, false); } Sound.tick(state === 'play'); renderer.render(scene, camera);
+  if (state !== 'play') { Sound.engine('auto', 0, 0, false); } Sound.tick(state === 'play'); paint();
   // Ease off the detail on slower machines.
-  if (state === 'play' && ++frames % 60 === 0) { if (slow > 1.5) { if (ratio > 1) { ratio = Math.max(1, ratio - .35); resize(); } else if (world.sun.castShadow) world.sun.castShadow = false; else if (ratio > .7) { ratio -= .15; resize(); } } slow = 0; } slow += Math.max(0, raw - .0235);
+  if (state === 'play' && ++frames % 60 === 0) { if (slow > 1.5) { if (lens && lens.ao) lens.ao = false; else if (ratio > 1) { ratio = Math.max(1, ratio - .35); resize(); } else if (world.sun.castShadow) world.sun.castShadow = false; else if (ratio > .7) { ratio -= .15; resize(); } } slow = 0; } slow += Math.max(0, raw - .0235);
 }
-window.BangaloreCabs = { step, keys, get g() { return G; }, get state() { return state; }, begin, set(m, r, a = 0) { mode = m; save.ride = r; raceArea = a; }, world, render: () => renderer.render(scene, camera), menu, noLoop: false };
+window.BangaloreCabs = { step, keys, get g() { return G; }, get state() { return state; }, begin, set(m, r, a = 0) { mode = m; save.ride = r; raceArea = a; }, world, render: paint, lens, renderer, menu, noLoop: false };
 
 (async () => {
   try { await Promise.race([Promise.all([document.fonts.load('800 40px "Baloo Tamma 2"', 'ಬೆಂಗಳೂರು Cabs'), document.fonts.load('700 30px "Baloo Tamma 2"', 'Cabs')]), new Promise(r => setTimeout(r, 2500))]); } catch {}
-  textJobs.forEach(f => f()); world.makeEnv(renderer);
+  U.photo.value = await new Promise(r => new THREE.TextureLoader().load('img/surface.jpg', r, undefined, () => r(new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1))));
+  U.photo.value.wrapS = U.photo.value.wrapT = THREE.RepeatWrapping; U.photo.value.anisotropy = 8; U.photo.value.needsUpdate = true; textJobs.forEach(f => f()); world.makeEnv(renderer);
   for (let i = 0; i < 6; i++) { world.preload(i); $('bar').style.width = (i + 1) * 17 + '%'; await new Promise(r => setTimeout(r, 0)); }
   document.fonts.ready.then(() => textJobs.forEach(f => f())); Sound.on = !save.mute; menu(); $('load').remove(); if (!location.search.includes('manual')) requestAnimationFrame(t => { last = t; loop(t); });
 })();
