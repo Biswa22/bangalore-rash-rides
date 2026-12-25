@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bangalore Cabs</title>
+<meta name="claude:search" content="Bangalore Cabs is a 3D arcade driving game played in the browser. Pick an auto rickshaw, bike or car, carry passengers against the clock through six roads around Bangalore, or race and fight eleven rival drivers with horn, punch, kick, grabbed weapons and boost. Sunlit and rainy 3D street scenes with traffic, cows and potholes, plus cheat codes on the start screen. A taxi game, traffic racer and road brawler.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b5c37">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Tamma+2:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Bangalore Cabs game view"></canvas>
+<div id="load"><b>Bangalore Cabs</b><span>Putting the meter on</span><i><u id="bar"></u></i></div>
+
+<div id="hud" hidden>
+  <div id="meter"><small id="meterLabel">Meter</small><b id="cash">0</b></div>
+  <div id="clock"><b id="time">60</b><small id="clockLabel">seconds left</small></div>
+  <div id="card" hidden><div><b id="pName"></b><span id="pLine"></span></div><i><u id="patience"></u></i></div>
+  <div id="goal"><b id="goalDist"></b><span id="goalText"></span></div>
+  <div id="stats"><div id="speed"><b>0</b><small>km/h</small></div><label>Body<i><u id="hp"></u></i></label><label>Boost<i><u id="nitro"></u></i></label><span id="hand"></span></div>
+  <button id="pauseBtn" type="button" aria-label="Pause">Pause</button>
+  <div id="combo"></div><div id="banner"><b></b><span></span></div><div id="pops"></div>
+  <div id="touch">
+    <div class="steer"><button data-k="left" type="button" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M16 3 6 12l10 9z"/></svg></button><button data-k="right" type="button" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="m8 3 10 9-10 9z"/></svg></button></div>
+    <div class="acts"><button data-k="punch" type="button">Punch</button><button data-k="kick" type="button">Kick</button><button data-k="horn" type="button">Horn</button><button data-k="boost" type="button">Boost</button><button data-k="down" class="brake" type="button">Brake</button></div>
+  </div>
+</div>
+<div id="hurt"></div>
+
+<main id="menu" hidden>
+  <header><h1>Bangalore Cabs</h1><p lang="kn">ಬೆಂಗಳೂರು ಕ್ಯಾಬ್ಸ್</p></header>
+  <aside id="board">
+    <div id="keys"><h2>Controls</h2><dl><dt>Drive</dt><dd>Arrows or W A S D</dd><dt>Punch</dt><dd>J or Z</dd><dt>Kick</dt><dd>K or X</dd><dt>Horn</dt><dd>Space or C</dd><dt>Boost</dt><dd>Shift</dd><dt>Pause</dt><dd>P</dd></dl></div>
+    <div><h2>Cheat codes</h2><div id="cheats"></div><p id="cheatNote" role="status"></p></div>
+  </aside>
+  <section id="garage">
+    <div id="rides" role="radiogroup" aria-label="Vehicle"></div>
+    <div id="spec"></div>
+    <div id="modes" role="radiogroup" aria-label="Game mode"></div>
+    <div id="areas" role="radiogroup" aria-label="Race area" hidden></div>
+    <button id="go" type="button">Start the shift</button>
+    <div class="foot"><span>Wallet <b id="wallet">₹0</b></span><button id="howBtn" type="button">How to play</button><button id="soundBtn" type="button">Sound on</button></div>
+  </section>
+</main>
+
+<div id="sheet" class="sheet" hidden><div role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><h2 id="sheetTitle"></h2><div id="sheetBody"></div><div id="sheetBtns"></div></div></div>
+
+<script src="js/three.min.js"></script>
+<script src="js/models.js"></script>
+<script src="js/world.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
