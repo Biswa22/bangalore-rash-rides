@@ -2,7 +2,7 @@
 
 A 3D driving game for the browser. Drive an auto, bike or car around Bangalore, carry passengers against the clock, or fight eleven rivals to the finish line.
 
-Play it at https://biswa22.github.io/bangalore-rash-rides/
+Play it at https://bangalorerashrides.in
 
 ## Play it locally
 
